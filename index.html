@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Jiffy × JioMart — SKU Mapping</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
+
+:root {
+  --bg:     #0a0c0f;
+  --sur:    #111318;
+  --sur2:   #181c25;
+  --sur3:   #1f2433;
+  --bdr:    #252d3d;
+  --bdr2:   #334060;
+  --txt:    #dde5f5;
+  --txt2:   #7a88a8;
+  --txt3:   #4a5570;
+  --acc:    #4b8cf5;
+  --acc-d:  #162048;
+  --grn:    #22c55e;
+  --grn-d:  #0c2218;
+  --red:    #ef4444;
+  --red-d:  #250d0d;
+  --amb:    #f59e0b;
+  --amb-d:  #251a08;
+  --pur:    #a855f7;
+  --mono:   'IBM Plex Mono', monospace;
+  --sans:   'Inter', sans-serif;
+  --r:      6px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--txt); font-family: var(--sans); font-size: 13px; -webkit-tap-highlight-color: transparent; }
+
+/* ── APP SHELL ── */
+#app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
+
+/* ── TOPBAR ── */
+#topbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 18px; background: var(--sur); border-bottom: 1px solid var(--bdr);
+  overflow: hidden; flex-shrink: 0;
+}
+.logo { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--acc); letter-spacing: .08em; white-space: nowrap; }
+.logo span { color: var(--txt3); }
+.prog-wrap { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.prog-track { flex: 1; height: 5px; background: var(--sur3); border-radius: 3px; overflow: hidden; min-width: 50px; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--acc), var(--grn)); border-radius: 3px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+.prog-txt { font-family: var(--mono); font-size: 10px; color: var(--txt2); white-space: nowrap; }
+.stat-chip { display: flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 4px; font-family: var(--mono); font-size: 10px; font-weight: 500; white-space: nowrap; }
+.sc-acc { background: var(--grn-d); color: var(--grn); }
+.sc-rej { background: var(--red-d); color: var(--red); }
+.sc-pen { background: var(--sur3);  color: var(--txt2); }
+.live-ind { display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--txt3); }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--grn); animation: pulse 2.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.25;} }
+
+/* ── MAIN LAYOUT ── */
+#main { display: grid; overflow: hidden; }
+@media (min-width: 720px) { #main { grid-template-columns: 272px 1fr; } }
+@media (max-width: 719px) {
+  #main { grid-template-rows: 140px 1fr; }
+  #lpanel { border-right: none; border-bottom: 1px solid var(--bdr); }
+  #qlist { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+  .qi { min-width: 178px; border-bottom: none; border-right: 1px solid var(--bdr); }
+}
+
+/* ── LEFT PANEL ── */
+#lpanel { background: var(--sur); border-right: 1px solid var(--bdr); display: flex; flex-direction: column; overflow: hidden; }
+.qhdr { padding: 10px 12px 7px; border-bottom: 1px solid var(--bdr); flex-shrink: 0; }
+.qlabel { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: .12em; color: var(--txt3); text-transform: uppercase; margin-bottom: 7px; }
+.filter-row { display: flex; gap: 4px; }
+.fb { flex: 1; padding: 4px 0; background: var(--sur3); border: 1px solid var(--bdr); color: var(--txt2); font-family: var(--mono); font-size: 9px; border-radius: 4px; cursor: pointer; text-align: center; transition: all .15s; }
+.fb.on { background: var(--acc-d); border-color: var(--acc); color: var(--acc); }
+.fb:hover:not(.on) { border-color: var(--bdr2); color: var(--txt); }
+.qcount { font-family: var(--mono); font-size: 9px; color: var(--txt3); padding: 5px 12px 4px; flex-shrink: 0; }
+#qlist { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.qi { padding: 9px 12px; border-bottom: 1px solid var(--bdr); cursor: pointer; transition: background .1s; position: relative; border-left: 3px solid transparent; }
+.qi:hover { background: var(--sur2); }
+.qi.on  { background: var(--acc-d); border-left-color: var(--acc); }
+.qi.acc { border-left-color: var(--grn); }
+.qi.rej { border-left-color: var(--red); }
+.qi.nom { border-left-color: var(--txt3); }
+.qi-name { font-size: 10.5px; font-weight: 500; color: var(--txt); line-height: 1.3; margin-bottom: 3px; padding-right: 26px; }
+.qi-meta { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.qi-fam  { font-family: var(--mono); font-size: 8px; color: var(--txt3); background: var(--sur3); padding: 1px 5px; border-radius: 3px; }
+.qbadge  { font-family: var(--mono); font-size: 8px; font-weight: 600; padding: 1px 5px; border-radius: 3px; }
+.bH { background: rgba(34,197,94,.12); color: var(--grn); }
+.bM { background: rgba(245,158,11,.12); color: var(--amb); }
+.bL { background: rgba(239,68,68,.12);  color: var(--red); }
+.bA { background: var(--grn-d); color: var(--grn); }
+.bR { background: var(--red-d); color: var(--red); }
+.bN { background: var(--sur3);  color: var(--txt3); }
+.qi-num { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 8px; color: var(--txt3); }
+
+/* ── RIGHT PANEL ── */
+#rpanel { display: flex; flex-direction: column; overflow: hidden; }
+
+/* header */
+#revhdr { padding: 13px 20px 11px; border-bottom: 1px solid var(--bdr); background: var(--sur); flex-shrink: 0; }
+.rh-row1 { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rh-name { font-size: 15px; font-weight: 600; color: var(--txt); line-height: 1.25; flex: 1; }
+.nav-row { display: flex; gap: 6px; flex-shrink: 0; }
+.nb { padding: 5px 12px; background: var(--sur3); border: 1px solid var(--bdr); color: var(--txt2); font-family: var(--mono); font-size: 10px; border-radius: 4px; cursor: pointer; transition: all .15s; }
+.nb:hover { border-color: var(--bdr2); color: var(--txt); }
+.rh-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.rh-id   { font-family: var(--mono); font-size: 9px; color: var(--txt3); background: var(--sur3); padding: 2px 7px; border-radius: 3px; }
+.rh-fam  { font-family: var(--mono); font-size: 9px; color: var(--txt2); }
+
+/* body */
+#revbody { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }
+.sec-lbl { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: .12em; color: var(--txt3); text-transform: uppercase; margin-bottom: 7px; }
+
+/* ── MATCH CARD ── */
+.match-card { background: var(--sur); border: 1px solid var(--bdr); border-radius: var(--r); overflow: hidden; }
+.mc-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--sur2); border-bottom: 1px solid var(--bdr); }
+.conf-row { display: flex; align-items: center; gap: 8px; }
+.conf-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.cdH { background: var(--grn); box-shadow: 0 0 8px var(--grn); }
+.cdM { background: var(--amb); box-shadow: 0 0 8px var(--amb); }
+.cdL { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.conf-lbl { font-family: var(--mono); font-size: 10px; font-weight: 600; }
+.clH { color: var(--grn); } .clM { color: var(--amb); } .clL { color: var(--red); }
+.score-row { display: flex; align-items: center; gap: 8px; }
+.score-val { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--txt); width: 36px; text-align: right; }
+.score-bar { width: 80px; height: 5px; background: var(--sur3); border-radius: 3px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 3px; transition: width .5s; }
+.mc-body { padding: 14px; }
+.match-name { font-size: 14px; font-weight: 500; color: var(--txt); margin-bottom: 10px; line-height: 1.35; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.tag { padding: 3px 8px; border-radius: 4px; font-family: var(--mono); font-size: 10px; }
+.tg-brand { background: rgba(75,140,245,.12); color: var(--acc);  border: 1px solid rgba(75,140,245,.2); }
+.tg-uom   { background: rgba(168,85,247,.12); color: var(--pur); border: 1px solid rgba(168,85,247,.2); }
+.tg-cat   { background: var(--sur3); color: var(--txt2); border: 1px solid var(--bdr); }
+.tg-price { background: rgba(34,197,94,.1);  color: var(--grn); border: 1px solid rgba(34,197,94,.2); }
+.tg-url   { background: var(--sur3); color: var(--acc); border: 1px solid var(--bdr); text-decoration: none; cursor: pointer; }
+.tg-url:hover { border-color: var(--acc); }
+.explain-box { background: var(--sur2); border: 1px solid var(--bdr); border-radius: 4px; padding: 8px 11px; font-size: 11px; color: var(--txt2); line-height: 1.5; margin-bottom: 13px; }
+.explain-box strong { color: var(--txt); }
+.act-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; }
+.abtn { padding: 10px 0; border-radius: 5px; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .04em; cursor: pointer; border: 1.5px solid; transition: all .15s; text-align: center; }
+.ab-acc  { background: var(--grn-d); border-color: var(--grn); color: var(--grn); }
+.ab-acc:hover:not(:disabled) { background: var(--grn); color: #000; }
+.ab-rej  { background: var(--red-d);  border-color: var(--red);  color: var(--red); }
+.ab-rej:hover { background: var(--red); color: #fff; }
+.ab-nom  { background: var(--sur3);   border-color: var(--bdr2); color: var(--txt2); }
+.ab-nom:hover { border-color: var(--txt3); color: var(--txt); }
+.ab-skip { background: var(--sur3);   border-color: var(--bdr);  color: var(--txt3); }
+.ab-skip:hover { border-color: var(--bdr2); color: var(--txt2); }
+.abtn:disabled { opacity: .3; cursor: not-allowed; }
+.conf-note { font-family: var(--mono); font-size: 9px; margin-top: 8px; text-align: center; }
+
+/* ── CANDIDATES LIST ── */
+.cands-wrap { background: var(--sur); border: 1px solid var(--bdr); border-radius: var(--r); overflow: hidden; }
+.cands-hdr  { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; background: var(--sur2); border-bottom: 1px solid var(--bdr); cursor: pointer; user-select: none; }
+.cands-body { display: none; }
+.cands-body.open { display: block; }
+.cand-row { display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--bdr); transition: background .1s; }
+.cand-row:last-child { border-bottom: none; }
+.cand-row:hover { background: var(--sur2); }
+.crank { font-family: var(--mono); font-size: 9px; color: var(--txt3); text-align: center; }
+.cname { font-size: 11px; color: var(--txt); }
+.csub  { font-family: var(--mono); font-size: 9px; color: var(--txt3); margin-top: 1px; }
+.cscore { font-family: var(--mono); font-size: 9px; color: var(--txt2); white-space: nowrap; }
+.csel { padding: 3px 9px; background: var(--sur3); border: 1px solid var(--bdr); color: var(--txt2); font-family: var(--mono); font-size: 9px; border-radius: 3px; cursor: pointer; transition: all .15s; white-space: nowrap; }
+.csel:hover { border-color: var(--acc); color: var(--acc); }
+
+/* ── SEARCH PANEL ── */
+.search-wrap { background: var(--sur); border: 1px solid rgba(245,158,11,.4); border-radius: var(--r); overflow: hidden; }
+.search-hdr  { padding: 9px 14px; background: rgba(245,158,11,.07); border-bottom: 1px solid rgba(245,158,11,.2); display: flex; align-items: center; gap: 8px; }
+.search-title { font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--amb); }
+.search-sub   { font-family: var(--mono); font-size: 9px; color: var(--txt3); }
+.search-body { padding: 12px 14px; }
+.tok-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+.tok-lbl { font-family: var(--mono); font-size: 9px; color: var(--txt3); }
+.tok { display: flex; align-items: center; gap: 4px; padding: 4px 10px; background: var(--sur3); border: 1px solid var(--bdr); border-radius: 20px; font-family: var(--mono); font-size: 10px; color: var(--txt); cursor: pointer; transition: all .15s; user-select: none; }
+.tok.on { background: var(--acc-d); border-color: var(--acc); color: var(--acc); }
+.tok:hover:not(.on) { border-color: var(--bdr2); }
+.tok-x { font-size: 9px; color: var(--txt3); margin-left: 2px; }
+.tok.on .tok-x { color: var(--acc); }
+.search-go { width: 100%; padding: 9px 0; background: var(--sur3); border: 1px solid var(--bdr2); color: var(--txt2); font-family: var(--mono); font-size: 11px; font-weight: 600; border-radius: 5px; cursor: pointer; transition: all .15s; margin-bottom: 10px; }
+.search-go:hover { border-color: var(--acc); color: var(--acc); }
+.sr-count { font-family: var(--mono); font-size: 9px; color: var(--txt3); margin-bottom: 6px; }
+.sr-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--bdr); border-radius: 5px; }
+.sr-row { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--bdr); transition: background .1s; }
+.sr-row:last-child { border-bottom: none; }
+.sr-row:hover { background: var(--sur2); }
+.sr-name  { font-size: 11px; color: var(--txt); }
+.sr-brand { font-family: var(--mono); font-size: 9px; color: var(--txt3); }
+.sr-uom   { font-family: var(--mono); font-size: 10px; color: var(--pur); white-space: nowrap; }
+.sr-price { font-family: var(--mono); font-size: 10px; color: var(--grn); white-space: nowrap; }
+.sr-map { padding: 3px 9px; background: var(--acc-d); border: 1px solid var(--acc); color: var(--acc); font-family: var(--mono); font-size: 9px; border-radius: 3px; cursor: pointer; white-space: nowrap; transition: all .15s; }
+.sr-map:hover { background: var(--acc); color: #fff; }
+.sr-empty { padding: 18px; text-align: center; color: var(--txt3); font-family: var(--mono); font-size: 10px; }
+
+/* ── DECISION RECORD ── */
+.dec-rec { background: var(--grn-d); border: 1px solid rgba(34,197,94,.25); border-radius: var(--r); padding: 14px; }
+.dec-title { font-family: var(--mono); font-size: 9px; font-weight: 600; color: var(--grn); margin-bottom: 10px; letter-spacing: .1em; display: flex; align-items: center; gap: 8px; }
+.lock-badge { background: rgba(34,197,94,.2); border: 1px solid var(--grn); padding: 1px 7px; border-radius: 3px; font-size: 8px; }
+.dec-name { font-size: 13px; font-weight: 500; color: var(--txt); margin-bottom: 8px; }
+.dec-meta { font-family: var(--mono); font-size: 9px; color: var(--txt3); margin-bottom: 10px; }
+.unlock-btn { padding: 6px 12px; background: rgba(255,255,255,.04); border: 1px solid var(--bdr); color: var(--txt2); font-family: var(--mono); font-size: 10px; border-radius: 4px; cursor: pointer; transition: all .15s; }
+.unlock-btn:hover { border-color: var(--red); color: var(--red); }
+.rej-rec { background: var(--red-d); border: 1px solid rgba(239,68,68,.25); border-radius: var(--r); padding: 14px; }
+.rej-title { font-family: var(--mono); font-size: 9px; font-weight: 600; color: var(--red); margin-bottom: 8px; letter-spacing: .1em; }
+.nom-rec { background: var(--sur2); border: 1px solid var(--bdr); border-radius: var(--r); padding: 14px; }
+.nom-title { font-family: var(--mono); font-size: 9px; font-weight: 600; color: var(--txt3); margin-bottom: 8px; letter-spacing: .1em; }
+
+/* ── REMARKS ── */
+.rem-row { display: flex; gap: 8px; align-items: center; }
+.rem-inp { flex: 1; background: var(--sur3); border: 1px solid var(--bdr); color: var(--txt); font-family: var(--sans); font-size: 12px; padding: 7px 10px; border-radius: 5px; outline: none; }
+.rem-inp:focus { border-color: var(--acc); }
+.rem-save { padding: 7px 13px; background: var(--acc-d); border: 1px solid var(--acc); color: var(--acc); font-family: var(--mono); font-size: 10px; border-radius: 4px; cursor: pointer; transition: all .15s; }
+.rem-save:hover { background: var(--acc); color: #fff; }
+
+/* ── EXPORT BAR ── */
+#expbar { padding: 9px 20px; border-top: 1px solid var(--bdr); background: var(--sur); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
+.exp-info { font-family: var(--mono); font-size: 9px; color: var(--txt3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exp-btns { display: flex; gap: 7px; flex-shrink: 0; }
+.ebtn { padding: 6px 13px; border-radius: 4px; font-family: var(--mono); font-size: 10px; font-weight: 600; cursor: pointer; border: 1.5px solid; transition: all .15s; }
+.ebtn-main  { background: var(--acc-d); border-color: var(--acc); color: var(--acc); }
+.ebtn-main:hover  { background: var(--acc); color: #fff; }
+.ebtn-audit { background: var(--sur3); border-color: var(--bdr2); color: var(--txt2); }
+.ebtn-audit:hover { border-color: var(--txt2); color: var(--txt); }
+.ebtn-log   { background: var(--sur3); border-color: var(--bdr); color: var(--txt3); }
+.ebtn-log:hover   { border-color: var(--bdr2); color: var(--txt2); }
+
+/* ── MODALS ── */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.78); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+.modal-bg.show { display: flex; }
+.modal-box { background: var(--sur2); border: 1px solid var(--bdr2); border-radius: 10px; padding: 24px; max-width: 400px; width: 100%; }
+.modal-title { font-family: var(--mono); font-size: 11px; font-weight: 600; margin-bottom: 10px; letter-spacing: .08em; }
+.modal-body  { font-size: 12px; color: var(--txt2); margin-bottom: 14px; line-height: 1.55; }
+.modal-name  { font-size: 13px; font-weight: 500; color: var(--txt); margin-bottom: 14px; }
+.modal-inp   { width: 100%; background: var(--sur3); border: 1px solid var(--bdr); color: var(--txt); font-family: var(--sans); font-size: 12px; padding: 8px 11px; border-radius: 5px; outline: none; margin-top: 9px; }
+.modal-inp:focus { border-color: var(--acc); }
+.modal-btns { display: flex; gap: 9px; justify-content: flex-end; margin-top: 16px; }
+.mbtn-cancel  { padding: 7px 15px; background: var(--sur3); border: 1px solid var(--bdr); color: var(--txt2); font-family: var(--mono); font-size: 10px; border-radius: 4px; cursor: pointer; }
+.mbtn-confirm { padding: 7px 15px; font-family: var(--mono); font-size: 10px; font-weight: 600; border-radius: 4px; cursor: pointer; }
+.mbtn-grn { background: var(--grn-d); border: 1px solid var(--grn); color: var(--grn); }
+.mbtn-grn:hover { background: var(--grn); color: #000; }
+.mbtn-red { background: var(--red-d); border: 1px solid var(--red); color: var(--red); }
+.mbtn-red:hover { background: var(--red); color: #fff; }
+
+/* ── USER TAG ── */
+.user-tag { padding: 3px 9px; background: var(--acc-d); border: 1px solid var(--acc); border-radius: 4px; font-family: var(--mono); font-size: 10px; color: var(--acc); cursor: pointer; white-space: nowrap; }
+
+/* ── TOAST ── */
+#toast { position: fixed; bottom: 20px; right: 20px; padding: 9px 16px; background: var(--sur2); border: 1px solid var(--bdr); border-radius: 6px; font-family: var(--mono); font-size: 11px; color: var(--txt); opacity: 0; transform: translateY(8px); transition: all .2s; pointer-events: none; z-index: 200; max-width: calc(100vw - 40px); }
+#toast.show { opacity: 1; transform: translateY(0); }
+
+/* ── EMPTY STATE ── */
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; color: var(--txt3); }
+.empty-icon  { font-size: 40px; opacity: .5; }
+.empty-lbl   { font-family: var(--mono); font-size: 12px; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--sur3); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--bdr2); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="logo">JIFFY<span>×</span>JIOMART</div>
+    <div class="prog-wrap">
+      <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="prog-txt" id="prog-txt">Loading...</div>
+    </div>
+    <div class="stat-chip sc-acc" id="chip-acc">✓ 0</div>
+    <div class="stat-chip sc-rej" id="chip-rej">✗ 0</div>
+    <div class="stat-chip sc-pen" id="chip-pen">◌ —</div>
+    <div class="live-ind"><div class="live-dot"></div>LIVE</div>
+    <div class="user-tag" id="user-tag" onclick="promptUser()">👤 Me</div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+
+    <!-- LEFT: queue -->
+    <div id="lpanel">
+      <div class="qhdr">
+        <div class="qlabel">SKU Queue</div>
+        <div class="filter-row">
+          <div class="fb on" onclick="setFilter('all',this)">All</div>
+          <div class="fb"    onclick="setFilter('HIGH',this)">HIGH</div>
+          <div class="fb"    onclick="setFilter('MID',this)">MID</div>
+          <div class="fb"    onclick="setFilter('LOW',this)">LOW</div>
+          <div class="fb"    onclick="setFilter('done',this)">Done</div>
+        </div>
+      </div>
+      <div class="qcount" id="qcount"></div>
+      <div id="qlist"></div>
+    </div>
+
+    <!-- RIGHT: review -->
+    <div id="rpanel">
+      <div id="revhdr">
+        <div class="rh-row1">
+          <div class="rh-name" id="rh-name">Select a SKU to begin</div>
+          <div class="nav-row">
+            <button class="nb" onclick="navAdj('prev')">← Prev</button>
+            <button class="nb" onclick="navNext()">Next →</button>
+          </div>
+        </div>
+        <div class="rh-meta">
+          <span class="rh-id"  id="rh-id"></span>
+          <span class="rh-fam" id="rh-fam"></span>
+        </div>
+      </div>
+      <div id="revbody">
+        <div class="empty-state">
+          <div class="empty-icon">⊙</div>
+          <div class="empty-lbl">Loading SKU data...</div>
+        </div>
+      </div>
+      <div id="expbar">
+        <div class="exp-info" id="exp-info">—</div>
+        <div class="exp-btns">
+          <button class="ebtn ebtn-log"   onclick="dl('/api/export/log')">Audit Log ↓</button>
+          <button class="ebtn ebtn-audit" onclick="dl('/api/export/audit')">Full Status ↓</button>
+          <button class="ebtn ebtn-main"  onclick="dl('/api/export/final')">Final Mapping ↓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MID confirm modal -->
+<div class="modal-bg" id="mid-modal">
+  <div class="modal-box">
+    <div class="modal-title" style="color:var(--amb)">⚠ CONFIRM — MID CONFIDENCE</div>
+    <div class="modal-body">This match is MID confidence. Please verify the name, brand, and UOM before accepting.</div>
+    <div class="modal-name" id="mid-match-name"></div>
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="closeModals()">Cancel</button>
+      <button class="mbtn-confirm mbtn-grn" onclick="confirmMid()">Confirm Accept</button>
+    </div>
+  </div>
+</div>
+
+<!-- Unlock modal -->
+<div class="modal-bg" id="unlock-modal">
+  <div class="modal-box">
+    <div class="modal-title" style="color:var(--red)">UNLOCK DECISION — AUDIT ROW CREATED</div>
+    <div class="modal-body">This will allow you to change the mapping. A reason is required — it will appear in the permanent audit log.</div>
+    <input class="modal-inp" id="unlock-reason" type="text" placeholder="Reason (e.g. 'Selected wrong UOM')">
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="closeModals()">Cancel</button>
+      <button class="mbtn-confirm mbtn-red" onclick="confirmUnlock()">Unlock &amp; Change</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ─────────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────────
+let S = {
+  cur:          null,       // current SKU detail object
+  queue:        [],         // list of queue items
+  filter:       'all',
+  userName:     localStorage.getItem('jj_user') || 'Reviewer',
+  pendingAccept: null,      // candidate waiting for MID confirm
+  unlockTarget: null,       // jiffy_id waiting for unlock
+  tokState:     {},         // jiffy_id → {tokens:[], active:[]}
+  writing:      false,      // debounce concurrent writes
+};
+
+document.getElementById('user-tag').textContent = '👤 ' + S.userName;
+
+// ─────────────────────────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────────────────────────
+async function boot() {
+  await loadQueue();
+  await loadStats();
+  subscribeSSE();
+
+  // Resume from last checkpoint if available
+  try {
+    const cp = await api('/api/checkpoint?user=' + encodeURIComponent(S.userName));
+    if (cp.found && cp.status === 'Pending') {
+      await loadSku(cp.jiffy_id);
+      toast('▶ Resumed from checkpoint: ' + cp.name.slice(0, 40));
+      return;
+    }
+  } catch(e) { /* fall through to first undecided */ }
+
+  // No checkpoint — open first undecided
+  const first = await api('/api/next');
+  if (first && !first.done) await loadSku(first.article_id);
+  else renderEmptyDone();
+}
+
+// ─────────────────────────────────────────────────────────────────
+// API HELPERS
+// ─────────────────────────────────────────────────────────────────
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({ error: r.statusText }));
+    throw new Error(e.error || r.statusText);
+  }
+  return r.json();
+}
+
+async function post(path, body) {
+  return api(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+function dl(path) { window.location.href = path; }
+
+// ─────────────────────────────────────────────────────────────────
+// LIVE STATS — Server-Sent Events
+// ─────────────────────────────────────────────────────────────────
+function subscribeSSE() {
+  const es = new EventSource('/api/events');
+  es.onmessage = e => {
+    const stats = JSON.parse(e.data);
+    applyStats(stats);
+  };
+  es.onerror = () => {
+    // Reconnect handled by browser automatically
+    setTimeout(() => loadStats(), 3000);
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────
+// QUEUE
+// ─────────────────────────────────────────────────────────────────
+async function loadQueue(filter) {
+  const f = filter || S.filter;
+  let url = '/api/queue';
+  if (f === 'done')  url += '?confidence=DONE';
+  else if (f !== 'all') url += `?confidence=${f}`;
+
+  let rows = await api(url);
+
+  // 'done' filter: client-side from full queue
+  if (f === 'done') {
+    rows = rows.filter(r => r.status !== 'Pending');
+  } else if (f !== 'all') {
+    // no extra filter — backend handles confidence
+  }
+
+  S.queue = rows;
+  renderQueue();
+}
+
+function setFilter(f, el) {
+  S.filter = f;
+  document.querySelectorAll('.fb').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+  loadQueue(f);
+}
+
+function renderQueue() {
+  const list = document.getElementById('qlist');
+  list.innerHTML = '';
+  document.getElementById('qcount').textContent = `${S.queue.length} SKUs`;
+
+  // If filter=done, show decided; else show all in current filter
+  const rows = S.filter === 'done'
+    ? S.queue.filter(r => r.status !== 'Pending')
+    : S.queue;
+
+  rows.forEach((item, idx) => {
+    const isCur = S.cur && item.article_id === S.cur.article_id;
+    const div = document.createElement('div');
+    div.className = 'qi'
+      + (isCur ? ' on' : '')
+      + (item.status === 'Accepted' ? ' acc' : '')
+      + (item.status === 'Rejected' ? ' rej' : '')
+      + (item.status === 'NoMatch'  ? ' nom' : '');
+    div.dataset.id = item.article_id;
+
+    const badge = statusBadge(item);
+    div.innerHTML = `
+      <div class="qi-name">${esc(item.name)}</div>
+      <div class="qi-meta">
+        <span class="qi-fam">${shortFam(item.family)}</span>
+        ${badge}
+      </div>
+      <span class="qi-num">#${idx+1}</span>`;
+    div.onclick = () => loadSku(item.article_id);
+    list.appendChild(div);
+  });
+}
+
+function statusBadge(item) {
+  if (item.status === 'Accepted') return `<span class="qbadge bA">✓ ACC</span>`;
+  if (item.status === 'Rejected') return `<span class="qbadge bR">✗ REJ</span>`;
+  if (item.status === 'NoMatch')  return `<span class="qbadge bN">— N/M</span>`;
+  const c = item.top_conf;
+  const cl = c === 'HIGH' ? 'bH' : c === 'MID' ? 'bM' : 'bL';
+  return `<span class="qbadge ${cl}">${c}</span>`;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// SKU DETAIL
+// ─────────────────────────────────────────────────────────────────
+async function loadSku(id) {
+  const sku = await api(`/api/sku/${encodeURIComponent(id)}`);
+  S.cur = sku;
+
+  if (!S.tokState[id]) {
+    S.tokState[id] = {
+      tokens: sku.tokens ? sku.tokens.split(' ').filter(t => t.length >= 2) : [],
+      active: null,
+    };
+    const ts = S.tokState[id];
+    ts.active = ts.tokens.map(() => true);
+  }
+
+  document.getElementById('rh-name').textContent = sku.name;
+  document.getElementById('rh-id').textContent   = '#' + sku.article_id;
+  document.getElementById('rh-fam').textContent  = sku.family || '';
+
+  // Save checkpoint — silent, fire-and-forget
+  fetch('/api/checkpoint', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ user: S.userName, jiffy_id: sku.article_id })
+  }).catch(() => {});
+
+  // Highlight in queue
+  document.querySelectorAll('.qi').forEach(el => {
+    el.classList.toggle('on', el.dataset.id === id);
+  });
+  const activeEl = document.querySelector('.qi.on');
+  if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+
+  renderReview();
+}
+
+// ─────────────────────────────────────────────────────────────────
+// REVIEW RENDER
+// ─────────────────────────────────────────────────────────────────
+function renderReview() {
+  const body = document.getElementById('revbody');
+  body.innerHTML = '';
+  const sku = S.cur;
+  if (!sku) return;
+
+  if (sku.status === 'Accepted' && sku.decision) {
+    body.appendChild(buildAcceptedRec(sku));
+    body.appendChild(buildRemarks(sku));
+  } else if (sku.status === 'Rejected') {
+    body.appendChild(buildRejectedRec(sku));
+    body.appendChild(buildSearch(sku));
+    body.appendChild(buildRemarks(sku));
+  } else if (sku.status === 'NoMatch') {
+    body.appendChild(buildNoMatchRec(sku));
+    body.appendChild(buildSearch(sku));
+    body.appendChild(buildRemarks(sku));
+  } else {
+    // Pending
+    if (sku.candidates && sku.candidates.length > 0) {
+      body.appendChild(buildMatchCard(sku.candidates[0], sku));
+    } else {
+      body.appendChild(buildNoCandidate(sku));
+    }
+    if (sku.candidates && sku.candidates.length > 1) {
+      body.appendChild(buildCandidates(sku));
+    }
+    body.appendChild(buildSearch(sku));
+    body.appendChild(buildRemarks(sku));
+  }
+
+  updateExpBar();
+}
+
+// ─────────────────────────────────────────────────────────────────
+// MATCH CARD
+// ─────────────────────────────────────────────────────────────────
+function buildMatchCard(cand, sku) {
+  const wrap = document.createElement('div');
+  const cl   = cand.confidence;
+  const pct  = Math.round(cand.score * 100);
+  const sColor = cl === 'HIGH' ? 'var(--grn)' : cl === 'MID' ? 'var(--amb)' : 'var(--red)';
+  const accDis = !cand.accept_allowed;
+  const urlTag = cand.url ? `<a class="tag tg-url" href="${esc(cand.url)}" target="_blank">↗ JioMart</a>` : '';
+  const priceTag = cand.price ? `<span class="tag tg-price">₹${cand.price}</span>` : '';
+  const note = accDis
+    ? `<div class="conf-note" style="color:var(--red)">LOW confidence — Accept disabled. Use manual search or select from other candidates.</div>`
+    : cand.confirm_required
+      ? `<div class="conf-note" style="color:var(--amb)">MID confidence — requires confirmation before accepting.</div>`
+      : '';
+
+  wrap.innerHTML = `
+    <div class="sec-lbl">AI Top Match</div>
+    <div class="match-card">
+      <div class="mc-head">
+        <div class="conf-row">
+          <div class="conf-dot cd${cl.charAt(0)}"></div>
+          <span class="conf-lbl cl${cl.charAt(0)}">${cl} CONFIDENCE</span>
+        </div>
+        <div class="score-row">
+          <span class="score-val">${pct}%</span>
+          <div class="score-bar"><div class="score-fill" style="width:${pct}%;background:${sColor}"></div></div>
+        </div>
+      </div>
+      <div class="mc-body">
+        <div class="match-name">${esc(cand.name)}</div>
+        <div class="tags">
+          <span class="tag tg-brand">${esc(cand.brand || '—')}</span>
+          <span class="tag tg-uom">${esc(cand.uom || '—')}</span>
+          <span class="tag tg-cat">${esc(cand.category || '')}</span>
+          ${priceTag}${urlTag}
+        </div>
+        ${cand.explanation ? `<div class="explain-box"><strong>Why this match:</strong> ${esc(cand.explanation)}</div>` : ''}
+        <div class="act-row">
+          <button class="abtn ab-acc" ${accDis ? 'disabled' : ''} onclick="tryAccept(${JSON.stringify(cand).replace(/"/g,'&quot;')})">
+            ✓ Accept<br><span style="font-size:9px;opacity:.7">[A]</span>
+          </button>
+          <button class="abtn ab-rej" onclick="doDecision('Rejected',null)">
+            ✗ Reject<br><span style="font-size:9px;opacity:.7">[R]</span>
+          </button>
+          <button class="abtn ab-nom" onclick="doDecision('NoMatch',null)">
+            — No Match<br><span style="font-size:9px;opacity:.7">[N]</span>
+          </button>
+          <button class="abtn ab-skip" onclick="navNext()">
+            → Skip<br><span style="font-size:9px;opacity:.7">[S]</span>
+          </button>
+        </div>
+        ${note}
+      </div>
+    </div>`;
+  return wrap;
+}
+
+function buildNoCandidate(sku) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="sec-lbl">AI Match</div>
+    <div class="match-card">
+      <div class="mc-head">
+        <div class="conf-row"><div class="conf-dot cdL"></div><span class="conf-lbl clL">NO MATCH FOUND</span></div>
+      </div>
+      <div class="mc-body">
+        <div class="match-name" style="color:var(--txt2)">No JioMart candidate reached minimum threshold for this SKU. Use manual search below.</div>
+        <div class="act-row" style="grid-template-columns:1fr 1fr 1fr;margin-top:12px">
+          <button class="abtn ab-rej" onclick="doDecision('Rejected',null)">✗ Reject</button>
+          <button class="abtn ab-nom" onclick="doDecision('NoMatch',null)">— No Match</button>
+          <button class="abtn ab-skip" onclick="navNext()">→ Skip</button>
+        </div>
+      </div>
+    </div>`;
+  return wrap;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// CANDIDATES LIST
+// ─────────────────────────────────────────────────────────────────
+function buildCandidates(sku) {
+  const wrap = document.createElement('div');
+  const rows = sku.candidates.slice(1).map((c, i) => {
+    const pct = Math.round(c.score * 100);
+    const safe = JSON.stringify(c).replace(/"/g, '&quot;');
+    return `<div class="cand-row">
+      <div class="crank">#${i+2}</div>
+      <div>
+        <div class="cname">${esc(c.name)}</div>
+        <div class="csub">${esc(c.brand || '')} · ${esc(c.uom || '')}${c.price ? ' · ₹'+c.price : ''}</div>
+      </div>
+      <div class="cscore">${pct}%</div>
+      <button class="csel" onclick="tryAccept(${safe})">Select</button>
+    </div>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <div class="cands-wrap">
+      <div class="cands-hdr" onclick="this.nextElementSibling.classList.toggle('open');this.querySelector('.arr').textContent=this.nextElementSibling.classList.contains('open')?'▲':'▼'">
+        <span class="sec-lbl" style="margin:0">Other Candidates (${sku.candidates.length - 1})</span>
+        <span class="arr" style="font-family:var(--mono);font-size:9px;color:var(--txt3)">▼</span>
+      </div>
+      <div class="cands-body">${rows}</div>
+    </div>`;
+  return wrap;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// MANUAL SEARCH (backend-side, category-gated)
+// ─────────────────────────────────────────────────────────────────
+function buildSearch(sku) {
+  const ts = S.tokState[sku.article_id];
+  const pills = ts ? ts.tokens.map((t, i) =>
+    `<span class="tok ${ts.active[i] ? 'on' : ''}" onclick="toggleTok(${i})">${esc(t)}<span class="tok-x">×</span></span>`
+  ).join('') : '';
+
+  const wrap = document.createElement('div');
+  wrap.id = 'search-sec';
+  wrap.innerHTML = `
+    <div class="search-wrap">
+      <div class="search-hdr">
+        <span style="font-size:14px">⊕</span>
+        <div>
+          <div class="search-title">MANUAL SEARCH</div>
+          <div class="search-sub">Category-filtered · Never the full catalog · Max 50 results</div>
+        </div>
+      </div>
+      <div class="search-body">
+        <div class="tok-row">
+          <span class="tok-lbl">TOKENS:</span>
+          ${pills || '<span style="color:var(--txt3);font-family:var(--mono);font-size:9px">No tokens available</span>'}
+        </div>
+        <button class="search-go" onclick="runSearch()">Search JioMart →</button>
+        <div class="sr-count" id="sr-count"></div>
+        <div class="sr-list" id="sr-list">
+          <div class="sr-empty">Click Search to load results</div>
+        </div>
+      </div>
+    </div>`;
+  return wrap;
+}
+
+function toggleTok(idx) {
+  if (!S.cur) return;
+  const ts = S.tokState[S.cur.article_id];
+  if (!ts) return;
+  ts.active[idx] = !ts.active[idx];
+  // Re-render tok row only
+  const strip = document.querySelector('.tok-row');
+  if (strip) {
+    strip.innerHTML = '<span class="tok-lbl">TOKENS:</span>' +
+      ts.tokens.map((t, i) =>
+        `<span class="tok ${ts.active[i] ? 'on' : ''}" onclick="toggleTok(${i})">${esc(t)}<span class="tok-x">×</span></span>`
+      ).join('');
+  }
+}
+
+async function runSearch() {
+  if (!S.cur) return;
+  const ts = S.tokState[S.cur.article_id];
+  if (!ts) return;
+  const active = ts.tokens.filter((_, i) => ts.active[i]);
+  if (!active.length) { toast('Activate at least one token'); return; }
+
+  const countEl = document.getElementById('sr-count');
+  const listEl  = document.getElementById('sr-list');
+  if (countEl) countEl.textContent = 'Searching...';
+  if (listEl)  listEl.innerHTML = '<div class="sr-empty">Loading...</div>';
+
+  try {
+    const resp = await post('/api/search', {
+      jiffy_id: S.cur.article_id,
+      active_tokens: active,
+    });
+
+    if (countEl) countEl.textContent = `${resp.count} results (category-filtered · max 50)`;
+
+    if (!resp.results || !resp.results.length) {
+      if (listEl) listEl.innerHTML = '<div class="sr-empty">No matches — remove tokens to broaden search</div>';
+      return;
+    }
+
+    const rows = resp.results.map(r => {
+      const safe = JSON.stringify(r).replace(/"/g, '&quot;');
+      return `<div class="sr-row">
+        <div>
+          <div class="sr-name">${esc(r.name)}</div>
+          <div class="sr-brand">${esc(r.brand || '')} · ${esc(r.category || '')}</div>
+        </div>
+        <div class="sr-uom">${esc(r.uom || '—')}</div>
+        <div class="sr-price">${r.price ? '₹'+r.price : '—'}</div>
+        <button class="sr-map" onclick="acceptFromSearch(${safe})">Map →</button>
+      </div>`;
+    }).join('');
+    if (listEl) listEl.innerHTML = rows;
+  } catch(e) {
+    if (countEl) countEl.textContent = 'Search failed';
+    if (listEl)  listEl.innerHTML = `<div class="sr-empty">Error: ${esc(e.message)}</div>`;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// DECISION RECORDS (decided state)
+// ─────────────────────────────────────────────────────────────────
+function buildAcceptedRec(sku) {
+  const d = sku.decision;
+  const urlTag = d.jio_url ? `<a class="tag tg-url" href="${esc(d.jio_url)}" target="_blank">↗ JioMart</a>` : '';
+  const priceTag = d.jio_price ? `<span class="tag tg-price">₹${d.jio_price}</span>` : '';
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="sec-lbl">Decision</div>
+    <div class="dec-rec">
+      <div class="dec-title">✓ ACCEPTED — MAPPED <span class="lock-badge">LOCKED</span></div>
+      <div class="dec-name">${esc(d.jio_name)}</div>
+      <div class="tags">
+        <span class="tag tg-brand">${esc(d.jio_brand || '')}</span>
+        <span class="tag tg-uom">${esc(d.jio_uom || '')}</span>
+        ${priceTag}${urlTag}
+      </div>
+      <div class="dec-meta">By ${esc(d.decided_by || '?')} · ${d.decided_at || ''} · Changes: ${d.change_count || 0}</div>
+      <button class="unlock-btn" onclick="openUnlock('${esc(sku.article_id)}')">↩ Change decision (creates audit row)</button>
+    </div>`;
+  return wrap;
+}
+
+function buildRejectedRec(sku) {
+  const d = sku.decision;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="sec-lbl">Decision</div>
+    <div class="rej-rec">
+      <div class="rej-title">✗ REJECTED <span class="lock-badge" style="color:var(--red);border-color:var(--red)">LOCKED</span></div>
+      <div style="font-size:11px;color:var(--txt2);margin-bottom:10px">This SKU was rejected. Use search below to find a match and re-map it.</div>
+      <div class="dec-meta">By ${esc(d?.decided_by || '?')} · ${d?.decided_at || ''}</div>
+      <button class="unlock-btn" onclick="openUnlock('${esc(sku.article_id)}')">↩ Change decision (creates audit row)</button>
+    </div>`;
+  return wrap;
+}
+
+function buildNoMatchRec(sku) {
+  const d = sku.decision;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="sec-lbl">Decision</div>
+    <div class="nom-rec">
+      <div class="nom-title">— NO MATCH IN JIOMART <span class="lock-badge" style="color:var(--txt3);border-color:var(--txt3)">LOCKED</span></div>
+      <div style="font-size:11px;color:var(--txt2);margin-bottom:10px">Marked as no equivalent SKU in JioMart catalog. Search below to try again.</div>
+      <div class="dec-meta">By ${esc(d?.decided_by || '?')} · ${d?.decided_at || ''}</div>
+      <button class="unlock-btn" onclick="openUnlock('${esc(sku.article_id)}')">↩ Change decision (creates audit row)</button>
+    </div>`;
+  return wrap;
+}
+
+function buildRemarks(sku) {
+  const val = sku.decision?.remarks || '';
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="sec-lbl">Remarks</div>
+    <div class="rem-row">
+      <input class="rem-inp" id="rem-inp" type="text" placeholder="Optional notes for this SKU..." value="${esc(val)}">
+      <button class="rem-save" onclick="saveRemarks()">Save</button>
+    </div>`;
+  return wrap;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ACTIONS
+// ─────────────────────────────────────────────────────────────────
+function tryAccept(cand) {
+  if (!cand.accept_allowed) { toast('Accept not allowed for LOW confidence — use search or other candidates'); return; }
+  if (cand.confirm_required) {
+    S.pendingAccept = cand;
+    document.getElementById('mid-match-name').textContent = cand.name;
+    document.getElementById('mid-modal').classList.add('show');
+    return;
+  }
+  commitAccept(cand);
+}
+
+function acceptFromSearch(cand) {
+  // Search results always accept_allowed=true, no confirmation
+  commitAccept(cand);
+}
+
+function confirmMid() {
+  if (S.pendingAccept) commitAccept(S.pendingAccept);
+  closeModals();
+}
+
+async function commitAccept(cand) {
+  if (!S.cur || S.writing) return;
+  S.writing = true;
+  try {
+    await post('/api/decision', {
+      jiffy_id:   S.cur.article_id,
+      status:     'Accepted',
+      jio_id:     cand.jio_id || cand.id,
+      jio_name:   cand.name  || cand.n,
+      jio_brand:  cand.brand || cand.b || '',
+      jio_uom:    cand.uom   || cand.u || '',
+      jio_price:  cand.price || cand.p || null,
+      jio_url:    cand.url   || '',
+      score:      cand.score || cand.sc || null,
+      confidence: cand.confidence || cand.cf || null,
+      decided_by: S.userName,
+    });
+    toast('✓ Accepted — ' + (cand.name || cand.n || '').slice(0, 40));
+    await afterDecision();
+  } catch(e) { toast('Error: ' + e.message); }
+  finally { S.writing = false; }
+}
+
+async function doDecision(status, cand) {
+  if (!S.cur || S.writing) return;
+  S.writing = true;
+  try {
+    await post('/api/decision', {
+      jiffy_id:   S.cur.article_id,
+      status:     status,
+      jio_id:     null,
+      jio_name:   '', jio_brand: '', jio_uom: '',
+      decided_by: S.userName,
+    });
+    toast(status === 'Rejected' ? '✗ Rejected' : '— No Match marked');
+    await afterDecision();
+  } catch(e) { toast('Error: ' + e.message); }
+  finally { S.writing = false; }
+}
+
+function openUnlock(jiffyId) {
+  S.unlockTarget = jiffyId;
+  document.getElementById('unlock-reason').value = '';
+  document.getElementById('unlock-modal').classList.add('show');
+}
+
+async function confirmUnlock() {
+  const reason = document.getElementById('unlock-reason').value.trim();
+  if (!reason) { toast('Please enter a reason for the change'); return; }
+  closeModals();
+  try {
+    await post('/api/unlock', {
+      jiffy_id: S.unlockTarget,
+      reason:   reason,
+      by:       S.userName,
+    });
+    toast('Unlocked — make your new decision');
+    await loadSku(S.unlockTarget);
+    await loadQueue();
+    await loadStats();
+  } catch(e) { toast('Error: ' + e.message); }
+}
+
+async function saveRemarks() {
+  const inp = document.getElementById('rem-inp');
+  if (!inp || !S.cur) return;
+  if (!S.cur.decision) { toast('Make a decision first, then add remarks'); return; }
+  try {
+    await post('/api/remarks', {
+      jiffy_id: S.cur.article_id,
+      remarks:  inp.value,
+      by:       S.userName,
+    });
+    toast('Remarks saved');
+  } catch(e) { toast('Error: ' + e.message); }
+}
+
+function closeModals() {
+  S.pendingAccept = null;
+  document.getElementById('mid-modal').classList.remove('show');
+  document.getElementById('unlock-modal').classList.remove('show');
+}
+
+// ─────────────────────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────────────────────
+async function navNext() {
+  const after = S.cur?.article_id;
+  try {
+    const next = await api(`/api/next${after ? '?after=' + encodeURIComponent(after) : ''}`);
+    if (next.done) { toast('🎉 All SKUs have been reviewed!'); return; }
+    await loadSku(next.article_id);
+  } catch(e) { toast('Error: ' + e.message); }
+}
+
+async function navAdj(dir) {
+  if (!S.cur) return;
+  try {
+    const sku = await api(`/api/adjacent?id=${encodeURIComponent(S.cur.article_id)}&dir=${dir}`);
+    await loadSku(sku.article_id);
+  } catch(e) { toast(dir === 'prev' ? 'Already at first SKU' : 'Already at last SKU'); }
+}
+
+async function afterDecision() {
+  // Reload current SKU to show locked state, refresh queue, then advance
+  if (S.cur) await loadSku(S.cur.article_id);
+  await loadQueue();
+  await loadStats();
+  setTimeout(() => navNext(), 300);
+}
+
+// ─────────────────────────────────────────────────────────────────
+// STATS
+// ─────────────────────────────────────────────────────────────────
+async function loadStats() {
+  const s = await api('/api/stats');
+  applyStats(s);
+}
+
+function applyStats(s) {
+  const pct = s.total ? Math.round(s.decided / s.total * 100) : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-txt').textContent  = `${s.decided} / ${s.total}  (${pct}%)`;
+  document.getElementById('chip-acc').textContent  = `✓ ${s.accepted}`;
+  document.getElementById('chip-rej').textContent  = `✗ ${s.rejected}`;
+  document.getElementById('chip-pen').textContent  = `◌ ${s.pending}`;
+  updateExpBar(s);
+}
+
+function updateExpBar(s) {
+  if (!s) return;
+  document.getElementById('exp-info').textContent =
+    `${s.accepted} accepted · ${s.rejected} rejected · ${s.pending} pending · HIGH ${s.high} · MID ${s.mid} · LOW ${s.low}`;
+}
+
+function renderEmptyDone() {
+  document.getElementById('revbody').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">🎉</div>
+      <div class="empty-lbl">All SKUs have been reviewed!</div>
+    </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// KEYBOARD SHORTCUTS
+// ─────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const c = S.cur;
+  if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); navNext(); }
+  if (e.key === 'ArrowUp'   || e.key === 'k') { e.preventDefault(); navAdj('prev'); }
+  if (e.key === 'a' && c?.candidates?.[0]) tryAccept(c.candidates[0]);
+  if (e.key === 'r') doDecision('Rejected', null);
+  if (e.key === 'n') doDecision('NoMatch', null);
+  if (e.key === 's') navNext();
+  if (e.key === 'Escape') closeModals();
+});
+
+// ─────────────────────────────────────────────────────────────────
+// USER NAME
+// ─────────────────────────────────────────────────────────────────
+function promptUser() {
+  const name = prompt('Your name (shown in audit trail):', S.userName);
+  if (name && name.trim()) {
+    S.userName = name.trim();
+    localStorage.setItem('jj_user', S.userName);
+    document.getElementById('user-tag').textContent = '👤 ' + S.userName;
+    toast('Name updated: ' + S.userName);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function shortFam(f) {
+  const m = {
+    'MASALA SPICES & HERBS':'MASALA','DRY FRUIT & NUTS':'DRY FRUITS',
+    'ORGANIC STAPLES':'ORGANIC','EDIBLE OIL & FATS':'OILS',
+    'CEREALS & MINOR CEREALS':'CEREALS','PULSES & MINOR PULSES':'PULSES',
+    'FLOUR & READY MIX':'FLOUR','SWEETNER & SUGAR':'SUGAR',
+    'SALT & FORTIFIED SALT':'SALT',
+  };
+  return m[f] || (f || '').split(' ')[0];
+}
+let _tt;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ─────────────────────────────────────────────────────────────────
+// START
+// ─────────────────────────────────────────────────────────────────
+boot().catch(e => {
+  document.getElementById('revbody').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">⚠</div>
+      <div class="empty-lbl">Failed to connect: ${e.message}</div>
+    </div>`;
+});
+</script>
+</body>
+</html>
